@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#051638">
+<title>雪夜小屋 · 访问验证</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100vh;min-height:100svh}
+body{display:grid;place-items:center;padding:24px 18px;color:#fff4db;background-color:#081734;background-image:radial-gradient(circle at 22% 18%,rgba(255,240,190,.30) 0 14px,rgba(255,226,150,.10) 44px,transparent 118px),radial-gradient(circle at 78% 14%,rgba(255,255,255,.16) 0 1.5px,transparent 3px),radial-gradient(circle at 36% 28%,rgba(255,255,255,.18) 0 1.2px,transparent 2.8px),radial-gradient(circle at 64% 34%,rgba(255,255,255,.14) 0 1.2px,transparent 2.8px),radial-gradient(circle at 14% 40%,rgba(255,255,255,.12) 0 1.5px,transparent 3px),radial-gradient(circle at 88% 42%,rgba(255,255,255,.14) 0 1.5px,transparent 3px),linear-gradient(180deg,#061328 0%,#102855 46%,#244472 84%,#13284a 100%);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.card{width:min(360px,92vw);padding:32px 26px 26px;border-radius:18px;color:#422c27;background:#fff4db linear-gradient(145deg,#fffdf4,#ffedcc);border:2px solid #e2b86a;box-shadow:0 24px 72px rgba(0,0,0,.5),inset 0 0 0 5px #fff8e5,inset 0 0 0 6px rgba(214,172,96,.38);text-align:center}
+.card.shake{animation:shake .36s ease}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.badge{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#102544;color:#ffdb8d;box-shadow:0 0 22px rgba(255,196,90,.35)}
+.badge svg{width:26px;height:26px;fill:currentColor}
+h1{margin:0 0 22px;color:#843626;font:700 28px/1.3 Georgia,"STKaiti","KaiTi","Songti SC",serif;letter-spacing:.08em}
+.field{position:relative;display:flex;align-items:center;margin:0 0 14px}
+input{width:100%;height:48px;padding:0 44px;border-radius:12px;border:1.5px solid #d7b272;background:#fffaf0;color:#4a2b1d;font:600 18px/1 Georgia,"Microsoft YaHei",sans-serif;letter-spacing:.18em;text-align:center;outline:none;-webkit-appearance:none;appearance:none;transition:border-color .2s,box-shadow .2s}
+input::placeholder{font:400 14.5px/1 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:.06em;color:#a8825d}
+input:focus{border-color:#a8422b;box-shadow:0 0 0 3px rgba(168,66,43,.16)}
+.eye{position:absolute;right:6px;width:36px;height:36px;border:0;background:none;color:#8c5e3f;cursor:pointer;display:grid;place-items:center;border-radius:50%;padding:0;-webkit-tap-highlight-color:transparent}
+.eye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{width:100%;min-height:46px;border:0;border-radius:25px;background:#983729;color:#fff7d9;font:600 15px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.1em;cursor:pointer;box-shadow:0 3px 0 #732918;transition:transform .12s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.65;cursor:wait}
+#msg{min-height:22px;margin:12px 0 0;font-size:13.5px;color:#9b2f24;line-height:1.4}
+#msg.soft{color:#7f573d}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+ <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.2 1-5.2 5.1 1.2 7.1-6.3-3.4-6.4 3.4 1.3-7.1-5.2-5.1 7.2-1z"/></svg></div>
+ <h1>雪夜小屋</h1>
+ <form id="form" autocomplete="off">
+  <div class="field">
+   <input id="pass" type="password" inputmode="numeric" maxlength="8" autocomplete="one-time-code" enterkeyhint="go" placeholder="输入 8 位口令" aria-label="8 位访问口令" required>
+   <button class="eye" id="toggle" type="button" aria-label="显示口令" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+   </button>
+  </div>
+  <button class="btn" id="submit" type="submit">推门进入</button>
+ </form>
+ <p id="msg" role="status" aria-live="polite"></p>
+</main>
+<script>
+'use strict';
+(function(){
+ var card=document.getElementById('card');
+ var form=document.getElementById('form');
+ var input=document.getElementById('pass');
+ var toggle=document.getElementById('toggle');
+ var submit=document.getElementById('submit');
+ var msg=document.getElementById('msg');
+ var storeKey='lodge_pass_'+location.pathname;
+ var payloadPromise=null;
+ var busy=false;
+
+ function getPayload(){
+  if(!payloadPromise){
+   payloadPromise=fetch('./payload.enc?v=45727d30b4',{cache:'no-cache'}).then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.arrayBuffer();
+   });
+  }
+  return payloadPromise;
+ }
+
+ // Pre-fetch encrypted bundle while the user enters the passcode.
+ getPayload().catch(function(){payloadPromise=null});
+
+ toggle.onclick=function(){
+  var show=input.type==='password';
+  input.type=show?'text':'password';
+  toggle.setAttribute('aria-pressed',String(show));
+  toggle.setAttribute('aria-label',show?'隐藏口令':'显示口令');
+  input.focus();
+ };
+
+ function setMsg(text,soft){
+  msg.textContent=text||'';
+  msg.className=soft?'soft':'';
+ }
+
+ function shake(){
+  card.classList.remove('shake');
+  void card.offsetWidth;
+  card.classList.add('shake');
+ }
+
+ async function unlock(code,silent){
+  if(busy)return;
+  if(!window.crypto||!window.crypto.subtle){
+   setMsg('当前浏览器版本不支持解密，请换用 Safari 或 Chrome 打开。');
+   return;
+  }
+  busy=true;submit.disabled=true;
+  if(!silent)setMsg('正在打开雪夜小屋…',true);
+  var raw;
+  try{
+   raw=await getPayload();
+  }catch(e){
+   payloadPromise=null;busy=false;submit.disabled=false;
+   if(!silent)setMsg('礼物文件加载失败，请点按钮重试。');
+   return;
+  }
+  try{
+   var bytes=new Uint8Array(raw);
+   var salt=bytes.slice(0,16);
+   var iv=bytes.slice(16,28);
+   var data=bytes.slice(28);
+   var enc=new TextEncoder();
+   var baseKey=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveKey']);
+   var aesKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:120000,hash:'SHA-256'},baseKey,{name:'AES-GCM',length:256},false,['decrypt']);
+   var plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},aesKey,data);
+   var html=new TextDecoder().decode(plain);
+   try{sessionStorage.setItem(storeKey,code)}catch(e){}
+   document.open('text/html','replace');
+   document.write(html);
+   document.close();
+  }catch(e){
+   busy=false;submit.disabled=false;
+   if(!silent){
+    setMsg('口令不对，请核对 8 位口令后再试。');
+    shake();
+    input.value='';
+    input.focus();
+   }else{
+    try{sessionStorage.removeItem(storeKey)}catch(err){}
+    setMsg('');
+   }
+  }
+ }
+
+ form.onsubmit=function(e){
+  e.preventDefault();
+  var code=input.value.trim();
+  if(!code){input.focus();return}
+  if(code.length!==8){
+   setMsg('口令不对，请输入 8 位数字口令。');
+   shake();
+   input.focus();
+   return;
+  }
+  unlock(code,false);
+ };
+
+ try{
+  var saved=sessionStorage.getItem(storeKey);
+  if(saved)unlock(saved,true);
+ }catch(e){}
+})();
+</script>
+</body>
+</html>
